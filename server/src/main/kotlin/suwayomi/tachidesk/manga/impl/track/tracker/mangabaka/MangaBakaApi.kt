@@ -352,6 +352,27 @@ class MangaBakaApi(
             }
         }
 
+    suspend fun getExternalTrackerIds(remoteId: Long): Map<Int, Long> =
+        withIOContext {
+            with(json) {
+                val item =
+                    authClient
+                        .newCall(GET("$API_BASE_URL/v1/series/$remoteId"))
+                        .awaitSuccess()
+                        .parseAs<MangaBakaItemResult>()
+                        .data
+
+                val src = item.source ?: return@with emptyMap()
+                buildMap {
+                    src.anilist?.toLongId()?.let { put(TrackerManager.ANILIST, it) }
+                    src.myAnimeList?.toLongId()?.let { put(TrackerManager.MYANIMELIST, it) }
+                    src.mangaUpdates?.toLongId()?.let { put(TrackerManager.MANGA_UPDATES, it) }
+                    src.kitsu?.toLongId()?.let { put(TrackerManager.KITSU, it) }
+                }
+            }
+        }
+
+
     companion object {
         private const val CLIENT_ID = "XPHAGXckIvAkFyoJqgqDbRcaKdQgUTMK"
 

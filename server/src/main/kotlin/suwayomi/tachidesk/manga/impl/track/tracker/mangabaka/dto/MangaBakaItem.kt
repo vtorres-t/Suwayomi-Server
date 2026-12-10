@@ -1,5 +1,6 @@
 package suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto
 
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -27,6 +28,7 @@ data class MangaBakaItem(
     val type: String,
     val rating: Double?,
     val titles: List<MangaBakaItemTitle>?,
+    val source: MangaBakaSource? = null,
 ) {
     fun chooseBestTitle(): String {
         // based on https://mangabaka.org/pages/announcements/15-titles-v2#finding-the-title-you-want
@@ -42,6 +44,7 @@ data class MangaBakaItem(
                             "native" in it.traits -> 2
                             else -> 3
                         }
+
                     }
             }
 
@@ -76,3 +79,18 @@ data class MangaBakaItemTitle(
     @SerialName("is_primary")
     val isPrimary: Boolean,
 )
+
+@Serializable
+data class MangaBakaSource(
+    val anilist: MangaBakaSourceEntry? = null,
+    @SerialName("my_anime_list") val myAnimeList: MangaBakaSourceEntry? = null,
+    @SerialName("manga_updates") val mangaUpdates: MangaBakaSourceEntry? = null,
+    val kitsu: MangaBakaSourceEntry? = null,
+)
+
+@Serializable
+data class MangaBakaSourceEntry(
+    val id: JsonPrimitive? = null,
+) {
+    fun toLongId(): Long? = id?.content?.let { it.toLongOrNull() ?: it.toLongOrNull(36) }
+}
