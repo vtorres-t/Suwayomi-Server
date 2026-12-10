@@ -176,6 +176,7 @@ object Track {
         mbTracker: suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.MangaBaka,
         mbRemoteId: Long,
         isPrivate: Boolean,
+        fallbackTitle: String,
     ) {
         val extIds = runCatching { mbTracker.getExternalTrackerIds(userId, mbRemoteId) }.getOrNull() ?: return
         val maxChap = queryMaxReadChapter(userId, mangaId)
@@ -202,6 +203,7 @@ object Track {
                         manga_id = mangaId
                         remote_id = extId
                         private = isPrivate
+                        title = fallbackTitle
                     }
                 svc.bind(userId, entry, maxChap != null)
                 val newRecId = upsertTrackRecord(userId, entry)
@@ -283,7 +285,7 @@ object Track {
         }
 
         if (tracker is suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.MangaBaka) {
-            autoBindLinkedTrackers(userId, mangaId, tracker, remoteId, private)
+            autoBindLinkedTrackers(userId, mangaId, tracker, remoteId, private, track.title)
         }
     }
 
