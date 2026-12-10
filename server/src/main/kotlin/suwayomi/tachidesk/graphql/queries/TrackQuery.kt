@@ -678,10 +678,36 @@ class TrackQuery {
                         .getOrNull() ?: TrackRelatedResult()
                 }
 
+            val mangaBakaDeferred =
+                async {
+                    val mangaBaka = TrackerManager.mangaBaka
+                    val remoteId: Long? =
+                        trackRecordsMap[TrackerManager.MANGABAKA]
+                            ?: title?.takeIf { mangaBaka.isLoggedIn(userId) }?.let {
+                                findRemoteIdByTitle(userId, mangaBaka, it)?.toString()?.toLongOrNull()
+                            }
+
+                    if (remoteId == null) {
+                        logger.debug { "[MANGABAKA] Could not resolve remoteId for the manga." }
+                        return@async TrackRelatedResult()
+                    }
+
+                    logger.debug { "[MANGABAKA] Fetching related manga for remoteId: $remoteId" }
+                    runCatching {
+                        mangaBaka.getRelated(userId, remoteId)
+                    }.onSuccess { res ->
+                        logger.debug {
+                            "[MANGABAKA] Response received. Relations: ${res.relations.size}, Recommendations: ${res.recommendations.size}"
+                        }
+                    }.onFailure { logger.warn(it) { "Failed to load MANGABAKA related manga for $input" } }
+                        .getOrNull() ?: TrackRelatedResult()
+                }
+
             val anilistResult = anilistDeferred.await()
             val malResult = malDeferred.await()
             val kitsuResult = kitsuDeferred.await()
             val mangaUpdatesResult = mangaUpdatesDeferred.await()
+            val mangaBakaResult = mangaBakaDeferred.await()
 
             val activeTrackersList = mutableListOf<MangaTrackerRelated>()
 
@@ -721,6 +747,16 @@ class TrackQuery {
                         trackerId = TrackerManager.MANGA_UPDATES,
                         relations = mangaUpdatesResult.relations.map { TrackRelatedMangaType(it) },
                         recommendations = mangaUpdatesResult.recommendations.map { TrackRelatedMangaType(it) },
+                    ),
+                )
+            }
+
+            if (mangaBakaResult.relations.isNotEmpty() || mangaBakaResult.recommendations.isNotEmpty()) {
+                activeTrackersList.add(
+                    MangaTrackerRelated(
+                        trackerId = TrackerManager.MANGABAKA,
+                        relations = mangaBakaResult.relations.map { TrackRelatedMangaType(it) },
+                        recommendations = mangaBakaResult.recommendations.map { TrackRelatedMangaType(it) },
                     ),
                 )
             }

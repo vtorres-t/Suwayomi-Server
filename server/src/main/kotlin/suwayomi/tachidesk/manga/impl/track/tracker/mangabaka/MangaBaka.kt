@@ -10,6 +10,7 @@ import suwayomi.tachidesk.manga.impl.track.tracker.Tracker
 import suwayomi.tachidesk.manga.impl.track.tracker.extractToken
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaOAuth
 import suwayomi.tachidesk.manga.impl.track.tracker.model.Track
+import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackRelatedResult
 import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackSearch
 import uy.kohesive.injekt.injectLazy
 import java.io.IOException
@@ -238,6 +239,11 @@ class MangaBaka(
     ) {
         api(userId).deleteLibManga(track)
     }
+
+    suspend fun getRelated(
+        userId: Int,
+        remoteId: Long,
+    ): TrackRelatedResult = api(userId).getRelated(remoteId)
 
     companion object {
         const val READING = 1

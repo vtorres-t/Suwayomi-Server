@@ -26,7 +26,10 @@ import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaOAuth
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaSearchResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaUserProfile
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaUserProfileResponse
+import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaRelatedResult
 import suwayomi.tachidesk.manga.impl.track.tracker.model.Track
+import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackRelated
+import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackRelatedResult
 import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackSearch
 import suwayomi.tachidesk.server.generated.BuildConfig
 import uy.kohesive.injekt.injectLazy
@@ -313,6 +316,39 @@ class MangaBakaApi(
                     .newCall(POST("${OAUTH_URL}/token", body = formBody))
                     .awaitSuccess()
                     .parseAs<MangaBakaOAuth>()
+            }
+        }
+
+    suspend fun getRelated(remoteId: Long): TrackRelatedResult =
+        withIOContext {
+            with(json) {
+                val relatedData =
+                    authClient
+                        .newCall(GET("$API_BASE_URL/v1/series/$remoteId/related"))
+                        .awaitSuccess()
+                        .parseAs<MangaBakaRelatedResult>()
+                        .data
+
+                val relationsList =
+                    relatedData
+                        ?.map { related ->
+                            TrackRelated(
+                                remoteId = related.id,
+                                title = related.chooseBestTitle(),
+                                coverUrl = related.cover?.x250?.x1 ?: "",
+                                trackingUrl = "https://mangabaka.org/{related.id}",
+                                relationType =
+                                    related.relationType
+                                        ?.replace("_", " ")
+                                        ?.replaceFirstChar { it.uppercase() }
+                                        ?: "Other",
+                            )
+                        }.orEmpty()
+
+                TrackRelatedResult(
+                    relations = relationsList,
+                    recommendations = emptyList(),
+                )
             }
         }
 
