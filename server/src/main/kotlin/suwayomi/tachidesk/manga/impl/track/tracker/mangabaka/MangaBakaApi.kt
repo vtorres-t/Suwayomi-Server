@@ -372,7 +372,6 @@ class MangaBakaApi(
             }
         }
 
-
     companion object {
         private const val CLIENT_ID = "XPHAGXckIvAkFyoJqgqDbRcaKdQgUTMK"
 

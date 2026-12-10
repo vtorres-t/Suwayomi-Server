@@ -1,8 +1,8 @@
 package suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto
 
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 
 private val TITLE_PRIORITIES = listOf("en", "ja-Latn", "ja", "ko-Latn", "ko", "zh-Latn", "zh")
 
@@ -44,7 +44,6 @@ data class MangaBakaItem(
                             "native" in it.traits -> 2
                             else -> 3
                         }
-
                     }
             }
 

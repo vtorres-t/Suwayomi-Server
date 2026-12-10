@@ -170,6 +170,49 @@ object Track {
             it.tracking_url = this[TrackSearchTable.trackingUrl]
         }
 
+    private suspend fun autoBindLinkedTrackers(
+        userId: Int,
+        mangaId: Int,
+        mbTracker: suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.MangaBaka,
+        mbRemoteId: Long,
+        isPrivate: Boolean,
+    ) {
+        val extIds = runCatching { mbTracker.getExternalTrackerIds(userId, mbRemoteId) }.getOrNull() ?: return
+        val maxChap = queryMaxReadChapter(userId, mangaId)
+
+        for ((svcId, extId) in extIds) {
+            val svc = TrackerManager.getTracker(svcId) ?: continue
+            if (!svc.isLoggedIn(userId)) continue
+
+            val bound =
+                transaction {
+                    TrackRecordTable
+                        .selectAll()
+                        .where {
+                            (TrackRecordTable.mangaId eq mangaId) and
+                                (TrackRecordTable.trackerId eq svcId) and
+                                (TrackRecordTable.user eq userId)
+                        }.any()
+                }
+            if (bound) continue
+
+            runCatching {
+                val entry =
+                    Track.create(svcId).apply {
+                        manga_id = mangaId
+                        remote_id = extId
+                        private = isPrivate
+                    }
+                svc.bind(userId, entry, maxChap != null)
+                val newRecId = upsertTrackRecord(userId, entry)
+                val chapNum = maxChap?.get(ChapterTable.chapter_number)
+                if (chapNum != null && chapNum > 0 && chapNum > entry.last_chapter_read) {
+                    update(userId, UpdateInput(recordId = newRecId, lastChapterRead = chapNum.toDouble()))
+                }
+            }.onFailure { logger.warn(it) { "Skip auto-bind for tracker $svcId" } }
+        }
+    }
+
     suspend fun bind(
         userId: Int,
         mangaId: Int,
@@ -237,6 +280,10 @@ object Track {
                     startDate = startDate,
                 )
             update(userId, trackUpdate)
+        }
+
+        if (tracker is suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.MangaBaka) {
+            autoBindLinkedTrackers(userId, mangaId, tracker, remoteId, private)
         }
     }
 

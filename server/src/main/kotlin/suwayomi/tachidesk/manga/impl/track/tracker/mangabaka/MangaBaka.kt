@@ -245,6 +245,11 @@ class MangaBaka(
         remoteId: Long,
     ): TrackRelatedResult = api(userId).getRelated(remoteId)
 
+    suspend fun getExternalTrackerIds(
+        userId: Int,
+        remoteId: Long,
+    ): Map<Int, Long> = api(userId).getExternalTrackerIds(remoteId)
+
     companion object {
         const val READING = 1
         const val COMPLETED = 2
