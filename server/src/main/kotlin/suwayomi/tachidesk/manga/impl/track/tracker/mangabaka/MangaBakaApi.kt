@@ -23,10 +23,10 @@ import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaItem
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaItemResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaListResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaOAuth
+import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaRelatedResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaSearchResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaUserProfile
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaUserProfileResponse
-import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaRelatedResult
 import suwayomi.tachidesk.manga.impl.track.tracker.model.Track
 import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackRelated
 import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackRelatedResult
