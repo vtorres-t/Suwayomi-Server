@@ -23,12 +23,12 @@ import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaItem
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaItemResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaListResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaOAuth
-import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaRelatedResult
+import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaRelationshipsResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaSearchResult
+import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaSimilarResult
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaUserProfile
 import suwayomi.tachidesk.manga.impl.track.tracker.mangabaka.dto.MangaBakaUserProfileResponse
 import suwayomi.tachidesk.manga.impl.track.tracker.model.Track
-import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackRelated
 import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackRelatedResult
 import suwayomi.tachidesk.manga.impl.track.tracker.model.TrackSearch
 import suwayomi.tachidesk.server.generated.BuildConfig
@@ -322,35 +322,41 @@ class MangaBakaApi(
     suspend fun getRelated(remoteId: Long): TrackRelatedResult =
         withIOContext {
             with(json) {
-                val relatedData =
-                    authClient
-                        .newCall(GET("$API_BASE_URL/v1/series/$remoteId/related"))
-                        .awaitSuccess()
-                        .parseAs<MangaBakaRelatedResult>()
-                        .data
+                val relationsResponse =
+                    runCatching {
+                        authClient
+                            .newCall(GET("$API_BASE_URL/v1/series/$remoteId/relationships?limit=24"))
+                            .awaitSuccess()
+                            .parseAs<MangaBakaRelationshipsResult>()
+                    }.getOrNull()
+
+                val similarResponse =
+                    runCatching {
+                        authClient
+                            .newCall(GET("$API_BASE_URL/v2/series/$remoteId/similar"))
+                            .awaitSuccess()
+                            .parseAs<MangaBakaSimilarResult>()
+                    }.getOrNull()
 
                 val relationsList =
-                    relatedData
-                        ?.map { related ->
-                            TrackRelated(
-                                remoteId = related.id,
-                                title = related.chooseBestTitle(),
-                                coverUrl = related.cover?.x250?.x1 ?: "",
-                                trackingUrl = "https://mangabaka.org/{related.id}",
-                                relationType =
-                                    related.relationType
-                                        ?.replace("_", " ")
-                                        ?.replaceFirstChar { it.uppercase() }
-                                        ?: "Other",
-                            )
-                        }.orEmpty()
+                    relationsResponse?.data.orEmpty().map { rel ->
+                        rel.series.toTrackRelated(formatRelationType(rel.relationType))
+                    }
 
-                TrackRelatedResult(
-                    relations = relationsList,
-                    recommendations = emptyList(),
-                )
+                val recommendationsList =
+                    similarResponse?.data.orEmpty().map { sim ->
+                        sim.series.toTrackRelated(null)
+                    }
+
+                TrackRelatedResult(relationsList, recommendationsList)
             }
         }
+
+    private fun formatRelationType(relationType: String?): String =
+        relationType
+            ?.replace("_", " ")
+            ?.replaceFirstChar { it.uppercase() }
+            ?: "Other"
 
     suspend fun getExternalTrackerIds(remoteId: Long): Map<Int, Long> =
         withIOContext {
