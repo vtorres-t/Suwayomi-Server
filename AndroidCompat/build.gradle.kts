@@ -22,7 +22,8 @@ dependencies {
     testImplementation(libs.bundles.sharedTest)
 
     // Android stub library
-    implementation(libs.android.stubs)
+    compileOnly(libs.android.stubs)
+    testImplementation(libs.android.stubs)
 
     // XML
     compileOnly(libs.xmlpull)
