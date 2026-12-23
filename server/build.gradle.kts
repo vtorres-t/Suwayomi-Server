@@ -179,7 +179,12 @@ tasks {
         archiveClassifier.set("")
         destinationDirectory.set(File("$rootDir/server/build"))
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-        from(project(":AndroidCompat").sourceSets.main.get().output)
+        from(
+            project(":AndroidCompat")
+                .sourceSets.main
+                .get()
+                .output,
+        )
         mergeServiceFiles("META-INF/services")
         dependencies {
             // The deprecated GraalVM js-community POM chain declares `<type>pom</type>`
