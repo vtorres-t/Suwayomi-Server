@@ -24,7 +24,6 @@ dependencies {
     // Android stub library
     implementation(libs.android.stubs)
 
-
     // XML
     compileOnly(libs.xmlpull)
 
