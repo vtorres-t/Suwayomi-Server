@@ -35,6 +35,14 @@ enum class WebUIFlavor(
         "baseFileName",
         "",
     ),
+
+    TSUMIRU(
+        "Tsumiru",
+        "https://github.com/Suwayomi/Suwayomi-Tsumiru",
+        "https://raw.githubusercontent.com/Suwayomi/Suwayomi-Tsumiru/main/versionToServerVersionMapping.json",
+        "https://api.github.com/repos/Suwayomi/Suwayomi-Tsumiru/releases/latest",
+        "tsumiru-web",
+    ),
     ;
 
     companion object {

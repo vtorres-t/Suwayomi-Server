@@ -23,33 +23,50 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.annotation.UiThread;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Region;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.os.SystemClock;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.util.SparseArray;
 import android.view.WindowInsetsAnimation.Bounds;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
 import android.view.animation.LayoutAnimationController;
 import android.view.animation.Transformation;
+import android.view.autofill.AutofillId;
+import android.view.autofill.AutofillManager;
+import android.webkit.WebView;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 @UiThread
@@ -143,6 +160,10 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     Paint mCachePaint;
 
     int mChildUnhandledKeyListeners = 0;
+
+    // Only the parent/child bookkeeping is implemented, nothing gets measured, laid out or drawn
+    private final List<View> mCompatChildren = new CopyOnWriteArrayList<>();
+    private OnHierarchyChangeListener mCompatOnHierarchyChangeListener;
 
     public ViewGroup(Context context) {
         this(context, null);
@@ -420,6 +441,11 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         throw new RuntimeException("Stub!");
     }
 
+    // @Override
+    // void dispatchCollectViewAttributes(AttachInfo attachInfo, int visibility) {
+    //     throw new RuntimeException("Stub!");
+    // }
+
     @Override
     public void bringChildToFront(View child) {
         throw new RuntimeException("Stub!");
@@ -542,7 +568,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        throw new RuntimeException("Stub!");
+        // children have no position, so the event can only be meant for this view
+        return super.dispatchTouchEvent(ev);
     }
 
     public ArrayList<View> buildTouchDispatchChildList() {
@@ -619,6 +646,11 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     public void dispatchFinishTemporaryDetach() {
         throw new RuntimeException("Stub!");
     }
+
+    // @Override
+    // void dispatchAttachedToWindow(AttachInfo info, int visibility) {
+    //     throw new RuntimeException("Stub!");
+    // }
 
     @Override
     void dispatchScreenStateChanged(int screenState) {
@@ -738,6 +770,11 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     protected void setChildrenDrawingCacheEnabled(boolean enabled) {
         throw new RuntimeException("Stub!");
     }
+
+    // @Override
+    // public Bitmap createSnapshot(ViewDebug.CanvasProvider canvasProvider, boolean skipChildren) {
+    //     throw new RuntimeException("Stub!");
+    // }
 
     /** Return true if this ViewGroup is laying out using optical bounds. */
     boolean isLayoutModeOptical() {
@@ -885,24 +922,37 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     }
 
     public void addView(View child) {
-        throw new RuntimeException("Stub!");
+        addView(child, -1);
     }
 
     public void addView(View child, int index) {
-        throw new RuntimeException("Stub!");
+        addView(child, index, generateDefaultLayoutParams());
     }
 
     public void addView(View child, int width, int height) {
-        throw new RuntimeException("Stub!");
+        addView(child, -1, new LayoutParams(width, height));
     }
 
     @Override
     public void addView(View child, LayoutParams params) {
-        throw new RuntimeException("Stub!");
+        addView(child, -1, params);
     }
 
     public void addView(View child, int index, LayoutParams params) {
-        throw new RuntimeException("Stub!");
+        if (child.mParent != null) {
+            throw new IllegalStateException("The specified child already has a parent. "
+                    + "You must call removeView() on the child's parent first.");
+        }
+        if (index < 0 || index > mCompatChildren.size()) {
+            mCompatChildren.add(child);
+        } else {
+            mCompatChildren.add(index, child);
+        }
+        child.mParent = this;
+        onViewAdded(child);
+        if (mCompatOnHierarchyChangeListener != null) {
+            mCompatOnHierarchyChangeListener.onChildViewAdded(this, child);
+        }
     }
 
     @Override
@@ -921,7 +971,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     }
 
     public void setOnHierarchyChangeListener(OnHierarchyChangeListener listener) {
-        throw new RuntimeException("Stub!");
+        mCompatOnHierarchyChangeListener = listener;
     }
 
     void dispatchViewAdded(View child) {
@@ -974,7 +1024,14 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     @Override
     public void removeView(View view) {
-        throw new RuntimeException("Stub!");
+        if (!mCompatChildren.remove(view)) {
+            return;
+        }
+        view.mParent = null;
+        onViewRemoved(view);
+        if (mCompatOnHierarchyChangeListener != null) {
+            mCompatOnHierarchyChangeListener.onChildViewRemoved(this, view);
+        }
     }
 
     public void removeViewInLayout(View view) {
@@ -1002,7 +1059,9 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     }
 
     public void removeAllViews() {
-        throw new RuntimeException("Stub!");
+        for (View child : mCompatChildren) {
+            removeView(child);
+        }
     }
 
     public void removeAllViewsInLayout() {
@@ -1194,15 +1253,15 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     }
 
     public int indexOfChild(View child) {
-        throw new RuntimeException("Stub!");
+        return mCompatChildren.indexOf(child);
     }
 
     public int getChildCount() {
-        throw new RuntimeException("Stub!");
+        return mCompatChildren.size();
     }
 
     public View getChildAt(int index) {
-        throw new RuntimeException("Stub!");
+        return index >= 0 && index < mCompatChildren.size() ? mCompatChildren.get(index) : null;
     }
 
     protected void measureChildren(int widthMeasureSpec, int heightMeasureSpec) {
@@ -1314,6 +1373,13 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     public void dispatchWindowInsetsAnimationEnd(@NonNull WindowInsetsAnimation animation) {
         throw new RuntimeException("Stub!");
     }
+
+    // @Override
+    // public void dispatchScrollCaptureSearch(
+    //         @NonNull Rect localVisibleRect, @NonNull Point windowOffset,
+    //         @NonNull Consumer<ScrollCaptureTarget> targets) {
+    //     throw new RuntimeException("Stub!");
+    // }
 
     public Animation.AnimationListener getLayoutAnimationListener() {
         throw new RuntimeException("Stub!");
@@ -1556,6 +1622,15 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             return String.valueOf(size);
         }
 
+        // /** @hide */
+        // void encode(@NonNull ViewHierarchyEncoder encoder) {
+        //     throw new RuntimeException("Stub!");
+        // }
+
+        // /** @hide */
+        // protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
+        //     throw new RuntimeException("Stub!");
+        // }
     }
 
     public static class MarginLayoutParams extends ViewGroup.LayoutParams {
@@ -1645,6 +1720,11 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             throw new RuntimeException("Stub!");
         }
 
+        // /** @hide */
+        // @Override
+        // protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
+        //     throw new RuntimeException("Stub!");
+        // }
     }
 
     static class ChildListForAccessibility {
@@ -1692,11 +1772,32 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
+    // /** @hide */
+    // @Override
+    // protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
+    //     throw new RuntimeException("Stub!");
+    // }
+
     /** @hide */
     // @Override
     public final void onDescendantUnbufferedRequested() {
         throw new RuntimeException("Stub!");
     }
+
+    // @Override
+    // public void dispatchCreateViewTranslationRequest(@NonNull Map<AutofillId, long[]> viewIds,
+    //         @NonNull int[] supportedFormats,
+    //         @Nullable TranslationCapability capability,
+    //         @NonNull List<ViewTranslationRequest> requests) {
+    //     throw new RuntimeException("Stub!");
+    // }
+
+    // @Nullable
+    // @Override
+    // public OnBackInvokedDispatcher findOnBackInvokedDispatcherForChild(@NonNull View child,
+    //         @NonNull View requester) {
+    //     throw new RuntimeException("Stub!");
+    // }
 
     @Override
     public void setRequestedFrameRate(float frameRate) {

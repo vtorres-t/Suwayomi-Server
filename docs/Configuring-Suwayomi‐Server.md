@@ -1,4 +1,4 @@
-Suwayomi-Server configuration file is named `server.conf` and is located inside [the data directory](https://github.com/vtorres-t/Suwayomi-Server/wiki/The-Data-Directory).
+Suwayomi-Server configuration file is named `server.conf` and is located inside [the data directory](https://github.com/Suwayomi/Suwayomi-Server/wiki/The-Data-Directory).
 
 The configuration file is written in HOCON. Google is your friend if you want to know more. 
 
@@ -46,14 +46,14 @@ server.socksProxyPort = "8080"
 server.webUIEnabled = true
 server.webUIInterface = "browser" # "browser" or "electron"
 server.electronPath = ""
-server.webUIFlavor = "WebUI" # "WebUI" or "Custom"
+server.webUIFlavor = "WebUI" # "WebUI", "VUI", "Tsumiru" or "Custom"
 server.webUIUpdateCheckInterval = 23
 server.webUISubpath = ""
 ```
 - `server.webUIEnabled` controls if Suwayomi will serve `Suwayomi-WebUI` and if it downloads/updates it on startup.
 - `server.webUIInterface` which web interface Suwayomi should launch on startup, options are `"browser"` and `"electron"`
 - `server.electronPath` path of the main electron executable, should be in double quotes
-- `server.webUIFlavor` set `"WebUI"` to make the server download and update Suwayomi-WebUI automatically or `"Custom"` if you want the server to serve a custom web interface that you manage by yourself.
+- `server.webUIFlavor` set `"WebUI"` to make the server download and update Suwayomi-WebUI automatically, `"VUI"` for Suwayomi-VUI, `"Tsumiru"` for Suwayomi-Tsumiru, or `"Custom"` if you want the server to serve a custom web interface that you manage by yourself.
   - Note: "Custom" would be useful if you want to test preview versions of Suwayomi-WebUI or when you are using or developing other web interfaces like the web version of Suwayomi-Sorayomi.
 - `server.webUIUpdateCheckInterval` the interval time in hours at which to check for updates. Use `0` to disable update checking.
 - `server.webUISubpath` controls on which sub-path the UI is served; by default, it will be accessible on `/` (i.e. directly), with this setting it can also be set to appear at e.g. `/suwayomi`
@@ -74,7 +74,6 @@ server.autoDownloadNewChapters = false
 server.excludeEntryWithUnreadChapters = true
 server.autoDownloadNewChaptersLimit = 0
 server.autoDownloadIgnoreReUploads = false
-server.maxDownloadsInParallel = 3
 server.downloadConversions = {}
 ```
 - `server.downloadAsCbz = true` configures Suwayomi to automatically compress chapters into CBZ.
@@ -253,7 +252,7 @@ server.koreaderSyncStrategyForward = PROMPT # PROMPT, KEEP_LOCAL, KEEP_REMOTE, D
 server.koreaderSyncStrategyBackward = DISABLED # PROMPT, KEEP_LOCAL, KEEP_REMOTE, DISABLED
 ```
 - `server.koreaderSyncChecksumMethod` the method by which to identify chapters at the KOReader Sync Server. BINARY includes the entire contents of the chapter, and is thus more expensive, but may be convenient to catch updated chapters. FILENAME only matches when KOReader keeps the server file names of the downloads ("Use server filenames" in the catalog settings). **Deprecated:** now per-user.
-- `server.koreaderSyncPercentageTolerance` when syncing read progress for a chapter from other devices, how much difference (absolute) is allowed to be ignored. When above this tolerance, Suwayomi's read progress will be replaced by the remote device's according to the specified strategy. The strategy is chosed from `server.koreaderSyncStrategyForward` and `server.koreaderSyncStrategyBackward` based on the timestamps of the last read. **Deprecated:** now per-user.
+- `server.koreaderSyncPercentageTolerance` when syncing read progress for a chapter from other devices, how much difference (absolute) is allowed to be ignored. When above this tolerance, Suwayomi's read progress will be replaced by the remote device's according to the specified strategy. The strategy is chosen from `server.koreaderSyncStrategyForward` and `server.koreaderSyncStrategyBackward` based on the timestamps of the last read. **Deprecated:** now per-user.
 - `server.koreaderSyncStrategyForward` the strategy to apply when remote progress is newer than local. **Deprecated:** now per-user.
 - `server.koreaderSyncStrategyBackward` the strategy to apply when remote progress is older than local. **Deprecated:** now per-user.
 
